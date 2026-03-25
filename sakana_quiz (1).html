@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>さかなへん かんじクイズ 🐟</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&family=M+PLUS+Rounded+1c:wght@400;700;900&display=swap');
+
+:root {
+  --wave: #2196f3;
+  --coral: #ff6b6b;
+  --sun: #ffd93d;
+  --green: #6bcb77;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+body {
+  font-family: 'M PLUS Rounded 1c', sans-serif;
+  background: #0a1628;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-x: hidden;
+}
+
+.ocean-bg {
+  position: fixed;
+  top:0; left:0; right:0; bottom:0;
+  z-index: 0;
+  background: linear-gradient(180deg,#0a1628 0%,#0a2a4a 40%,#0e3d6b 70%,#1a6fa8 100%);
+  overflow: hidden;
+}
+
+.bubble {
+  position: absolute; border-radius: 50%;
+  background: rgba(255,255,255,0.06);
+  animation: rise linear infinite;
+}
+@keyframes rise {
+  from { transform:translateY(110vh) scale(0.5); opacity:0; }
+  10%  { opacity:1; }
+  90%  { opacity:0.5; }
+  to   { transform:translateY(-10vh) scale(1); opacity:0; }
+}
+
+.fish-bg {
+  position: absolute; font-size:2rem; opacity:0.06;
+  animation: swim linear infinite;
+}
+@keyframes swim {
+  from { transform:translateX(-10vw); }
+  to   { transform:translateX(110vw); }
+}
+
+.container {
+  position: relative; z-index:1;
+  width:100%; max-width:600px;
+  padding: 12px 14px 20px;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 10px;
+}
+
+/* ヘッダー */
+.title {
+  font-family:'Zen Maru Gothic',sans-serif;
+  font-size: clamp(1.4rem,6vw,2.1rem);
+  font-weight:900; color:var(--sun); text-align:center;
+  text-shadow:0 0 30px rgba(255,217,61,.5),0 3px 0 rgba(0,0,0,.3);
+}
+.subtitle { font-size:.82rem; color:#e3f4ff; opacity:.75; text-align:center; margin-top:2px; }
+
+/* スコアバー */
+.score-bar {
+  width:100%;
+  display:flex; align-items:center;
+  background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15);
+  border-radius:20px; padding:10px 14px;
+}
+.score-item { text-align:center; }
+.score-label { font-size:.62rem; color:rgba(255,255,255,.55); letter-spacing:.06em; display:block; }
+.score-value { font-family:'Zen Maru Gothic',sans-serif; font-size:1.4rem; font-weight:900; color:var(--sun); line-height:1.2; }
+.score-value.g { color:var(--green); }
+.score-value.r { color:var(--coral); }
+.prog-wrap { flex:1; height:6px; background:rgba(255,255,255,.1); border-radius:3px; overflow:hidden; margin:0 12px; }
+.prog-fill  { height:100%; background:linear-gradient(90deg,var(--wave),var(--sun)); border-radius:3px; transition:width .4s; width:0%; }
+
+/* 問題カード */
+.q-card {
+  width:100%; text-align:center;
+  background:rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.2);
+  border-radius:24px; padding:18px 16px 14px; position:relative; overflow:hidden;
+}
+.q-card::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:3px;
+  background:linear-gradient(90deg,var(--wave),var(--sun),var(--coral));
+}
+.q-num { font-size:.72rem; color:rgba(255,255,255,.45); margin-bottom:6px; letter-spacing:.1em; }
+.kanji {
+  font-family:'Zen Maru Gothic',sans-serif;
+  font-size:clamp(3.8rem,15vw,6rem); font-weight:900; color:#fff; line-height:1.1;
+  text-shadow:0 0 60px rgba(33,150,243,.4),0 5px 15px rgba(0,0,0,.4);
+  display:inline-block;
+}
+.kanji.ok { animation:aBounce .5s ease; }
+.kanji.ng { animation:aShake .4s ease; }
+@keyframes aBounce { 0%{transform:scale(1)} 40%{transform:scale(1.3)rotate(5deg)} 70%{transform:scale(.9)} 100%{transform:scale(1)} }
+@keyframes aShake  { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-12px)} 75%{transform:translateX(12px)} }
+.hint { font-size:.75rem; color:rgba(255,255,255,.38); margin-top:5px; }
+
+/* こたえ表示 */
+.ans-disp {
+  font-family:'Zen Maru Gothic',sans-serif;
+  font-size:clamp(1.7rem,7vw,2.5rem); font-weight:700; color:var(--sun);
+  min-height:48px; letter-spacing:.15em; text-align:center;
+  text-shadow:0 0 20px rgba(255,217,61,.3); line-height:48px; width:100%;
+}
+.ans-disp.empty {
+  color:rgba(255,255,255,.2); font-size:.82rem; letter-spacing:.06em;
+  font-family:'M PLUS Rounded 1c',sans-serif; font-weight:400;
+}
+.buf-disp { font-size:.72rem; color:rgba(255,255,255,.4); text-align:center; min-height:16px; }
+
+/* ========== キーボード ========== */
+.keyboard { width:100%; }
+
+.kb-row {
+  display:flex; justify-content:center; gap:3px; margin-bottom:4px;
+}
+
+.k {
+  background:rgba(255,255,255,.13); border:1px solid rgba(255,255,255,.22);
+  border-radius:8px; color:#fff;
+  font-family:'M PLUS Rounded 1c',sans-serif; font-size:clamp(.7rem,2.6vw,.9rem); font-weight:700;
+  width:clamp(26px,8.5vw,50px); height:clamp(38px,10vw,50px);
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; user-select:none; -webkit-user-select:none;
+  transition:background .1s, transform .1s;
+  /* iOSのボタンデフォルトスタイルリセット */
+  -webkit-appearance:none; appearance:none;
+  border-style:solid;
+}
+.k.wide  { width:clamp(48px,13vw,78px); font-size:.68rem; }
+.k.spec  { background:rgba(255,255,255,.07); color:rgba(255,255,255,.5); }
+.k.tap   { background:rgba(33,150,243,.5) !important; transform:scale(.88) !important; }
+
+/* アクションボタン */
+.act-row { width:100%; display:flex; gap:10px; }
+
+.btn-cl {
+  flex:0 0 72px; border:1px solid rgba(255,255,255,.2);
+  background:rgba(255,255,255,.1); color:rgba(255,255,255,.75);
+  border-radius:15px; font-family:'M PLUS Rounded 1c',sans-serif;
+  font-weight:700; font-size:clamp(.82rem,3vw,.98rem); padding:14px;
+  cursor:pointer; -webkit-appearance:none; appearance:none;
+}
+.btn-ok {
+  flex:1; border:none;
+  background:linear-gradient(135deg,var(--wave),#1565c0); color:#fff;
+  border-radius:15px; font-family:'M PLUS Rounded 1c',sans-serif;
+  font-weight:700; font-size:clamp(.82rem,3vw,.98rem); padding:14px;
+  cursor:pointer; box-shadow:0 4px 18px rgba(33,150,243,.4);
+  -webkit-appearance:none; appearance:none;
+}
+.btn-ok:disabled { opacity:.4; }
+
+/* フィードバック */
+.feedback {
+  width:100%; border-radius:18px; padding:13px; text-align:center;
+  display:none; animation:aFade .3s ease;
+}
+@keyframes aFade { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+.feedback.ok { display:block; background:rgba(107,203,119,.18); border:2px solid var(--green); }
+.feedback.ng { display:block; background:rgba(255,107,107,.15); border:2px solid var(--coral); }
+.fb-emoji    { font-size:2rem; }
+.fb-msg      { font-size:.88rem; color:#fff; margin-top:3px; font-weight:700; }
+.fb-read     { font-family:'Zen Maru Gothic',sans-serif; font-size:1.3rem; font-weight:900; color:var(--sun); margin-top:2px; }
+.fb-timer    { font-size:.68rem; color:rgba(255,255,255,.35); margin-top:3px; }
+
+/* 結果画面 */
+.result { display:none; width:100%; text-align:center; }
+.result.show { display:block; animation:aFade .5s ease; }
+.res-card {
+  background:rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.2);
+  border-radius:26px; padding:28px 18px;
+}
+.res-emoji { font-size:3.2rem; }
+.res-rank  {
+  display:inline-block; font-family:'Zen Maru Gothic',sans-serif;
+  font-size:1rem; font-weight:900; padding:4px 16px; border-radius:20px; margin:7px 0 2px;
+}
+.res-title { font-family:'Zen Maru Gothic',sans-serif; font-size:1.7rem; font-weight:900; color:var(--sun); margin:4px 0; }
+.res-score { font-size:2.8rem; font-weight:900; font-family:'Zen Maru Gothic',sans-serif; color:#fff; margin:4px 0; }
+.res-score span { color:var(--sun); }
+.res-msg   { color:rgba(255,255,255,.65); margin-bottom:16px; font-size:.86rem; }
+.res-list  { text-align:left; margin-bottom:18px; max-height:220px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+.res-item  { display:flex; align-items:center; gap:10px; padding:6px 10px; border-radius:9px; margin-bottom:4px; font-size:.84rem; }
+.res-item.ok { background:rgba(107,203,119,.12); }
+.res-item.ng { background:rgba(255,107,107,.12); }
+.ri-k { font-size:1.25rem; font-family:'Zen Maru Gothic',sans-serif; font-weight:900; color:#fff; min-width:30px; text-align:center; }
+.ri-a { color:rgba(255,255,255,.35); }
+.ri-c { color:var(--green); font-weight:700; }
+.ri-m { margin-left:auto; font-size:1rem; }
+.res-btns { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+.btn-retry, .btn-retry-ng {
+  border:none; border-radius:15px; padding:13px 22px;
+  font-family:'M PLUS Rounded 1c',sans-serif; font-weight:900; font-size:.95rem;
+  cursor:pointer; -webkit-appearance:none; appearance:none;
+}
+.btn-retry    { background:linear-gradient(135deg,var(--wave),#1565c0); color:#fff; box-shadow:0 4px 18px rgba(33,150,243,.4); }
+.btn-retry-ng { background:linear-gradient(135deg,var(--coral),#c62828); color:#fff; box-shadow:0 4px 18px rgba(255,107,107,.3); }
+.btn-retry-ng:disabled { opacity:.3; }
+</style>
+</head>
+<body>
+
+<div class="ocean-bg" id="bg"></div>
+
+<div class="container">
+  <div>
+    <div class="title">🐟 さかなへん クイズ 🐟</div>
+    <div class="subtitle">魚へんのついた漢字の読みをこたえよう！</div>
+  </div>
+
+  <!-- クイズエリア -->
+  <div id="quizArea" style="width:100%;display:flex;flex-direction:column;gap:9px;">
+
+    <div class="score-bar">
+      <div class="score-item"><span class="score-label">もん</span><span class="score-value" id="qNum">1</span></div>
+      <div class="prog-wrap"><div class="prog-fill" id="progFill"></div></div>
+      <div class="score-item"><span class="score-label">せいかい</span><span class="score-value g" id="okCnt">0</span></div>
+      <div class="score-item" style="margin-left:8px"><span class="score-label">ふせいかい</span><span class="score-value r" id="ngCnt">0</span></div>
+    </div>
+
+    <div class="q-card">
+      <div class="q-num" id="qLabel">だい 1 もん</div>
+      <div class="kanji" id="kanji">鯨</div>
+      <div class="hint" id="hint">よみがなをこたえよう</div>
+    </div>
+
+    <div class="ans-disp empty" id="ansDisp">ここにこたえがでるよ</div>
+    <div class="buf-disp" id="bufDisp"></div>
+
+    <!-- キーボード（HTMLに直書き） -->
+    <div class="keyboard">
+      <div class="kb-row">
+        <button class="k" data-k="q">Q</button><button class="k" data-k="w">W</button><button class="k" data-k="e">E</button><button class="k" data-k="r">R</button><button class="k" data-k="t">T</button><button class="k" data-k="y">Y</button><button class="k" data-k="u">U</button><button class="k" data-k="i">I</button><button class="k" data-k="o">O</button><button class="k" data-k="p">P</button>
+      </div>
+      <div class="kb-row">
+        <button class="k" data-k="a">A</button><button class="k" data-k="s">S</button><button class="k" data-k="d">D</button><button class="k" data-k="f">F</button><button class="k" data-k="g">G</button><button class="k" data-k="h">H</button><button class="k" data-k="j">J</button><button class="k" data-k="k">K</button><button class="k" data-k="l">L</button>
+      </div>
+      <div class="kb-row">
+        <button class="k" data-k="z">Z</button><button class="k" data-k="x">X</button><button class="k" data-k="c">C</button><button class="k" data-k="v">V</button><button class="k" data-k="b">B</button><button class="k" data-k="n">N</button><button class="k" data-k="m">M</button>
+      </div>
+      <div class="kb-row">
+        <button class="k wide" data-sp="choon">ー (長音)</button>
+        <button class="k wide" data-sp="nn">ん (N)</button>
+        <button class="k wide spec" data-sp="bs">⌫ DEL</button>
+      </div>
+    </div>
+
+    <div class="act-row">
+      <button class="btn-cl" id="btnCl">⌫ けす</button>
+      <button class="btn-ok" id="btnOk" disabled>✓ こたえる</button>
+    </div>
+
+    <div class="feedback" id="feedback">
+      <div class="fb-emoji" id="fbEmoji"></div>
+      <div class="fb-msg"   id="fbMsg"></div>
+      <div class="fb-read"  id="fbRead"></div>
+      <div class="fb-timer" id="fbTimer"></div>
+    </div>
+
+  </div><!-- /quizArea -->
+
+  <!-- 結果画面 -->
+  <div class="result" id="result">
+    <div class="res-card">
+      <div class="res-emoji" id="resEmoji"></div>
+      <div class="res-rank"  id="resRank"></div>
+      <div class="res-title" id="resTitle"></div>
+      <div class="res-score"><span id="resCnt">0</span> / <span id="resTotal">0</span></div>
+      <div class="res-msg"   id="resMsg"></div>
+      <div class="res-list"  id="resList"></div>
+      <div class="res-btns">
+        <button class="btn-retry"    id="btnRetry">🔄 もういちど</button>
+        <button class="btn-retry-ng" id="btnRetryNg">❌ まちがいだけ</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+var ALL_QUIZ = [
+  {k:'鯨',r:'くじら',  h:'うみにすむとてもおおきなどうぶつ'},
+  {k:'鮭',r:'さけ',    h:'アラスカや北海道でとれるピンクの魚'},
+  {k:'鱈',r:'たら',    h:'タラコのもとになる魚'},
+  {k:'鯛',r:'たい',    h:'おめでたい日に食べる赤い魚'},
+  {k:'鰻',r:'うなぎ',  h:'うな丼に入る細長い魚'},
+  {k:'鮪',r:'まぐろ',  h:'お寿司で人気No.1！'},
+  {k:'鰯',r:'いわし',  h:'小さくて群れで泳ぐ魚'},
+  {k:'鯖',r:'さば',    h:'サバ缶に使われる背中が青い魚'},
+  {k:'鮎',r:'あゆ',    h:'川でとれる塩焼きが美味しい魚'},
+  {k:'鰹',r:'かつお',  h:'かつおぶしのもと'},
+  {k:'鮑',r:'あわび',  h:'貝の仲間・高級食材'},
+  {k:'鯉',r:'こい',    h:'池や川にいる大きな魚'},
+  {k:'鮫',r:'さめ',    h:'するどい歯をもつ海の怖い魚'},
+  {k:'鱧',r:'はも',    h:'骨が多い夏に食べる魚'},
+  {k:'鰈',r:'かれい',  h:'ヒラメに似た海底にすむ魚'},
+  {k:'鮃',r:'ひらめ',  h:'目が左側についている平らな魚'},
+  {k:'鯵',r:'あじ',    h:'アジフライが有名な青魚'},
+  {k:'鰤',r:'ぶり',    h:'お正月に食べる出世魚'},
+  {k:'鱚',r:'きす',    h:'天ぷらにすると美味しい細長い魚'},
+  {k:'鮗',r:'このしろ',h:'江戸前寿司のネタ'},
+  {k:'鯑',r:'かずのこ',h:'ニシンの卵・お正月のおせち料理'},
+  {k:'鰙',r:'わかさぎ',h:'氷に穴をあけて釣る小さな魚'},
+  {k:'鮒',r:'ふな',    h:'川や池にいるフナ寿司が有名'},
+  {k:'鱗',r:'うろこ',  h:'魚の体をおおっているもの'},
+];
+
+var RANKS = [
+  {min:1.00,e:'🏆',l:'さかなはかせ',  c:'#ffd93d',b:'rgba(255,217,61,.2)', m:'まんてん！もはや伝説の魚博士だ！！'},
+  {min:0.87,e:'🥇',l:'きんのさかな',  c:'#ffd700',b:'rgba(255,215,0,.2)',  m:'ほぼかんぺき！きんメダル級だ！'},
+  {min:0.73,e:'🥈',l:'ぎんのさかな',  c:'#d0d0d0',b:'rgba(200,200,200,.18)',m:'すごい！ぎんメダル！もう少しで金だ！'},
+  {min:0.60,e:'🥉',l:'どうのさかな',  c:'#cd7f32',b:'rgba(205,127,50,.2)', m:'どうメダル！なかなかやるね！'},
+  {min:0.47,e:'🐟',l:'さかなせんし',  c:'#6bcb77',b:'rgba(107,203,119,.15)',m:'さかな戦士！いい感じ！もっとやろう！'},
+  {min:0.33,e:'🐠',l:'さかなのたまご',c:'#2196f3',b:'rgba(33,150,243,.15)',m:'まだまだこれから！いっぱい練習しよう！'},
+  {min:0,   e:'🐡',l:'さかなのこども',c:'#ff9800',b:'rgba(255,152,0,.15)', m:'チャレンジした勇気がすごい！何度でもやってみよう！'},
+];
+
+var RMAP = [
+  ['sha','しゃ'],['shi','し'],['shu','しゅ'],['sho','しょ'],
+  ['chi','ち'],['cha','ちゃ'],['chu','ちゅ'],['cho','ちょ'],
+  ['tsu','つ'],['tya','ちゃ'],['tyu','ちゅ'],['tyo','ちょ'],
+  ['nya','にゃ'],['nyu','にゅ'],['nyo','にょ'],
+  ['mya','みゃ'],['myu','みゅ'],['myo','みょ'],
+  ['rya','りゃ'],['ryu','りゅ'],['ryo','りょ'],
+  ['hya','ひゃ'],['hyu','ひゅ'],['hyo','ひょ'],
+  ['bya','びゃ'],['byu','びゅ'],['byo','びょ'],
+  ['pya','ぴゃ'],['pyu','ぴゅ'],['pyo','ぴょ'],
+  ['kya','きゃ'],['kyu','きゅ'],['kyo','きょ'],
+  ['gya','ぎゃ'],['gyu','ぎゅ'],['gyo','ぎょ'],
+  ['jya','じゃ'],['jyu','じゅ'],['jyo','じょ'],
+  ['ka','か'],['ki','き'],['ku','く'],['ke','け'],['ko','こ'],
+  ['ga','が'],['gi','ぎ'],['gu','ぐ'],['ge','げ'],['go','ご'],
+  ['sa','さ'],['si','し'],['su','す'],['se','せ'],['so','そ'],
+  ['za','ざ'],['zi','じ'],['zu','ず'],['ze','ぜ'],['zo','ぞ'],
+  ['ta','た'],['ti','ち'],['tu','つ'],['te','て'],['to','と'],
+  ['da','だ'],['di','ぢ'],['du','づ'],['de','で'],['do','ど'],
+  ['na','な'],['ni','に'],['nu','ぬ'],['ne','ね'],['no','の'],
+  ['ha','は'],['hi','ひ'],['hu','ふ'],['he','へ'],['ho','ほ'],
+  ['ba','ば'],['bi','び'],['bu','ぶ'],['be','べ'],['bo','ぼ'],
+  ['pa','ぱ'],['pi','ぴ'],['pu','ぷ'],['pe','ぺ'],['po','ぽ'],
+  ['ma','ま'],['mi','み'],['mu','む'],['me','め'],['mo','も'],
+  ['ya','や'],['yu','ゆ'],['yo','よ'],
+  ['ra','ら'],['ri','り'],['ru','る'],['re','れ'],['ro','ろ'],
+  ['wa','わ'],['wo','を'],
+  ['fu','ふ'],['fa','ふぁ'],['fi','ふぃ'],
+  ['ja','じゃ'],['ji','じ'],['ju','じゅ'],['jo','じょ'],
+  ['a','あ'],['i','い'],['u','う'],['e','え'],['o','お'],
+];
+
+function conv(buf) {
+  var r = '', b = buf;
+  while (b.length > 0) {
+    if (b.indexOf('nn') === 0) { r += 'ん'; b = b.slice(2); continue; }
+    if (b.length >= 2 && b[0] === 'n' && 'aiueony'.indexOf(b[1]) < 0) { r += 'ん'; b = b.slice(1); continue; }
+    if (b.length >= 2 && b[0] === b[1] && b[0] !== 'n') {
+      var s = b.slice(1), found = false;
+      for (var x = 0; x < RMAP.length; x++) {
+        if (s.indexOf(RMAP[x][0]) === 0) { r += 'っ' + RMAP[x][1]; b = s.slice(RMAP[x][0].length); found = true; break; }
+      }
+      if (found) continue;
+    }
+    var hit = false;
+    for (var i = 0; i < RMAP.length; i++) {
+      if (b.indexOf(RMAP[i][0]) === 0) { r += RMAP[i][1]; b = b.slice(RMAP[i][0].length); hit = true; break; }
+    }
+    if (!hit) break;
+  }
+  return { r: r, b: b };
+}
+
+// 状態
+var buf = '', ans = '', done = false;
+var qs = [], qi = 0, ok = 0, ng = 0, ngList = [], timer = null;
+
+function addChar(c) {
+  if (done) return;
+  buf += c;
+  var out = conv(buf);
+  buf = out.b;
+  if (out.r) ans += out.r;
+  render();
+}
+
+function del() {
+  if (done) return;
+  if (buf.length > 0) { buf = buf.slice(0,-1); }
+  else if (ans.length > 0) {
+    var a = [];
+    for (var i = 0; i < ans.length; ) {
+      var cp = ans.codePointAt(i);
+      a.push(String.fromCodePoint(cp));
+      i += cp > 0xffff ? 2 : 1;
+    }
+    a.pop();
+    ans = a.join('');
+  }
+  render();
+}
+
+function render() {
+  var el = document.getElementById('ansDisp');
+  var bd = document.getElementById('bufDisp');
+  if (ans === '' && buf === '') {
+    el.textContent = 'ここにこたえがでるよ';
+    el.className = 'ans-disp empty';
+  } else {
+    el.textContent = ans + (buf ? '[' + buf + ']' : '');
+    el.className = 'ans-disp';
+  }
+  bd.textContent = buf ? '入力中: ' + buf.toUpperCase() : '';
+  document.getElementById('btnOk').disabled = (ans === '');
+}
+
+function shuffle(a) {
+  var b = a.slice();
+  for (var i = b.length-1; i > 0; i--) { var j = Math.floor(Math.random()*(i+1)); var t=b[i];b[i]=b[j];b[j]=t; }
+  return b;
+}
+
+function startQuiz(pool) {
+  if (timer) clearTimeout(timer);
+  qs = shuffle(pool || ALL_QUIZ).slice(0,15);
+  qi = 0; ok = 0; ng = 0; ngList = [];
+  document.getElementById('okCnt').textContent = '0';
+  document.getElementById('ngCnt').textContent = '0';
+  document.getElementById('quizArea').style.display = 'flex';
+  document.getElementById('result').className = 'result';
+  loadQ();
+}
+
+function loadQ() {
+  if (timer) clearTimeout(timer);
+  done = false; buf = ''; ans = '';
+  var q = qs[qi];
+  document.getElementById('qNum').textContent = qi+1;
+  document.getElementById('qLabel').textContent = 'だい '+(qi+1)+' もん（ぜんぶで '+qs.length+' もん）';
+  document.getElementById('kanji').textContent = q.k;
+  document.getElementById('kanji').className = 'kanji';
+  document.getElementById('hint').textContent = q.h;
+  document.getElementById('ansDisp').textContent = 'ここにこたえがでるよ';
+  document.getElementById('ansDisp').className = 'ans-disp empty';
+  document.getElementById('bufDisp').textContent = '';
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('btnOk').disabled = true;
+  document.getElementById('progFill').style.width = ((qi/qs.length)*100)+'%';
+}
+
+function submit() {
+  if (done || ans === '') return;
+  if (buf === 'n') { ans += 'ん'; buf = ''; }
+  done = true;
+  var q = qs[qi];
+  var correct = (ans === q.r);
+  var last = (qi >= qs.length-1);
+  var emjs = ['🎉','⭐','🐟','✨','🏆'];
+  var msgs = ['せいかい！すごい！','やった！その通り！','かんぺき！','さすが！','よくできました！'];
+
+  if (correct) {
+    ok++;
+    document.getElementById('okCnt').textContent = ok;
+    document.getElementById('kanji').className = 'kanji ok';
+    document.getElementById('feedback').className = 'feedback ok';
+    document.getElementById('fbEmoji').textContent = emjs[Math.floor(Math.random()*emjs.length)];
+    document.getElementById('fbMsg').textContent   = msgs[Math.floor(Math.random()*msgs.length)];
+  } else {
+    ng++;
+    document.getElementById('ngCnt').textContent = ng;
+    var already = false;
+    for (var i=0;i<ngList.length;i++) if(ngList[i].k===q.k){already=true;break;}
+    if (!already) ngList.push(q);
+    document.getElementById('kanji').className = 'kanji ng';
+    document.getElementById('feedback').className = 'feedback ng';
+    document.getElementById('fbEmoji').textContent = '🐠';
+    document.getElementById('fbMsg').textContent   = 'ざんねん！せいかいは…';
+  }
+  document.getElementById('fbRead').textContent = q.k + '＝' + q.r;
+
+  var cnt = 2;
+  document.getElementById('fbTimer').textContent = cnt+'びょうごにじどうですすむよ';
+  var cd = setInterval(function(){
+    cnt--;
+    if (cnt > 0) document.getElementById('fbTimer').textContent = cnt+'びょうごにじどうですすむよ';
+    else clearInterval(cd);
+  }, 1000);
+
+  timer = setTimeout(function(){
+    clearInterval(cd);
+    if (last) showResult(); else { qi++; loadQ(); }
+  }, 2000);
+}
+
+function showResult() {
+  document.getElementById('quizArea').style.display = 'none';
+  document.getElementById('result').className = 'result show';
+  document.getElementById('progFill').style.width = '100%';
+
+  var total = qs.length;
+  var pct   = ok / total;
+  var rank  = RANKS[RANKS.length-1];
+  for (var i=0;i<RANKS.length;i++) { if (pct >= RANKS[i].min){ rank=RANKS[i]; break; } }
+
+  document.getElementById('resCnt').textContent   = ok;
+  document.getElementById('resTotal').textContent = total;
+  document.getElementById('resEmoji').textContent = rank.e;
+  var rEl = document.getElementById('resRank');
+  rEl.textContent = rank.e+' '+rank.l;
+  rEl.style.color = rank.c; rEl.style.background = rank.b; rEl.style.border = '1.5px solid '+rank.c;
+  document.getElementById('resTitle').textContent = rank.l;
+  document.getElementById('resMsg').textContent   = rank.m;
+
+  var list = document.getElementById('resList');
+  list.innerHTML = '';
+  qs.forEach(function(q){
+    var bad = false;
+    for (var i=0;i<ngList.length;i++) if(ngList[i].k===q.k){bad=true;break;}
+    var d = document.createElement('div');
+    d.className = 'res-item '+(bad?'ng':'ok');
+    d.innerHTML = '<span class="ri-k">'+q.k+'</span><span class="ri-a">→</span><span class="ri-c">'+q.r+'</span><span class="ri-m">'+(bad?'❌':'⭕')+'</span>';
+    list.appendChild(d);
+  });
+  document.getElementById('btnRetryNg').disabled = (ngList.length === 0);
+}
+
+// 背景
+function makeBg(){
+  var bg = document.getElementById('bg');
+  for(var i=0;i<12;i++){
+    var b=document.createElement('div'); b.className='bubble';
+    var s=10+Math.random()*35;
+    b.style.cssText='width:'+s+'px;height:'+s+'px;left:'+(Math.random()*100)+'%;animation-duration:'+(8+Math.random()*14)+'s;animation-delay:'+(Math.random()*10)+'s;';
+    bg.appendChild(b);
+  }
+  ['🐟','🐠','🐡','🦈','🐙','🦑'].forEach(function(e){
+    var f=document.createElement('div'); f.className='fish-bg'; f.textContent=e;
+    f.style.cssText='top:'+(10+Math.random()*80)+'%;animation-duration:'+(20+Math.random()*28)+'s;animation-delay:'+(Math.random()*18)+'s;';
+    bg.appendChild(f);
+  });
+}
+
+// タップ処理（iOS Chrome対応）
+function bindTap(el, fn) {
+  if (!el) return;
+  var tapping = false;
+  el.addEventListener('touchstart', function(e){
+    e.preventDefault();
+    tapping = true;
+    el.classList.add('tap');
+    fn();
+  }, {passive:false});
+  el.addEventListener('touchend', function(e){
+    e.preventDefault();
+    el.classList.remove('tap');
+  }, {passive:false});
+  el.addEventListener('touchcancel', function(){
+    el.classList.remove('tap');
+  });
+  el.addEventListener('click', function(){
+    if (!tapping) fn();
+    tapping = false;
+  });
+}
+
+// キーボードのキーにイベントを設定
+function initKeys() {
+  var keys = document.querySelectorAll('.k');
+  for (var i = 0; i < keys.length; i++) {
+    (function(btn){
+      var k  = btn.getAttribute('data-k');
+      var sp = btn.getAttribute('data-sp');
+      if (k) {
+        bindTap(btn, function(){ addChar(k.toLowerCase()); });
+      } else if (sp === 'choon') {
+        bindTap(btn, function(){ if(!done){ans+='ー';buf='';render();} });
+      } else if (sp === 'nn') {
+        bindTap(btn, function(){ if(!done){ans+='ん';buf='';render();} });
+      } else if (sp === 'bs') {
+        bindTap(btn, del);
+      }
+    })(keys[i]);
+  }
+
+  bindTap(document.getElementById('btnCl'), del);
+  bindTap(document.getElementById('btnOk'), submit);
+  bindTap(document.getElementById('btnRetry'), function(){ startQuiz(); });
+  bindTap(document.getElementById('btnRetryNg'), function(){ if(ngList.length>0)startQuiz(ngList); });
+}
+
+// PCキーボード
+document.addEventListener('keydown', function(e){
+  if (done) return;
+  if (e.key==='Enter')     { e.preventDefault(); submit(); return; }
+  if (e.key==='Backspace') { e.preventDefault(); del();    return; }
+  if (e.key.length===1 && /[a-z]/i.test(e.key)) addChar(e.key.toLowerCase());
+});
+
+// 起動
+makeBg();
+initKeys();
+startQuiz();
+</script>
+</body>
+</html>
